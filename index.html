@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 動態故事繪本《小界標，大安心!》</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: #eef5e9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        h1 { color: #2e7d32; margin-bottom: 20px; font-size: 26px; text-align: center; }
+        
+        .book-spread {
+            width: 100%;
+            max-width: 900px;
+            background: #fff8f0;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: row;
+            border: 10px solid #5d4037;
+            position: relative;
+            overflow: hidden;
+            min-height: 480px;
+        }
+
+        .book-spread.is-cover {
+            max-width: 600px;
+            background: #ffffff;
+            justify-content: center;
+        }
+        .book-spread.is-cover .book-right {
+            display: none;
+        }
+        .book-spread.is-cover .book-left {
+            border-right: none;
+            flex: 1;
+        }
+
+        .book-left {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border-right: 3px dashed #d7ccc8;
+            position: relative;
+        }
+
+        .page-img {
+            width: 100%;
+            max-height: 380px;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .book-right {
+            flex: 1;
+            padding: 35px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: #fffef9;
+            transition: opacity 0.3s ease;
+        }
+
+        .page-title-tag {
+            font-size: 14px;
+            color: #8d6e63;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .page-story-text {
+            font-size: 20px;
+            color: #3e2723;
+            line-height: 1.8;
+            font-weight: bold;
+            min-height: 120px;
+        }
+
+        .page-counter {
+            margin-top: 25px;
+            font-size: 14px;
+            color: #795548;
+            font-weight: bold;
+            text-align: right;
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 15px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+
+        button:hover { background: #388e3c; transform: translateY(-2px); }
+        .play-btn { background: #2196F3; }
+        .play-btn:hover { background: #1976D2; }
+        .music-btn { background: #ff9800; }
+        .music-btn:hover { background: #f57c00; }
+    </style>
+</head>
+<body>
+
+    <h1>📖 AI 動態故事繪本《小界標，大安心!》</h1>
+
+    <div class="book-spread is-cover" id="book-card">
+        <div class="book-left">
+            <img id="book-img" class="page-img" src="" alt="繪本封面與插畫">
+        </div>
+        <div class="book-right" id="book-right-page">
+            <div id="book-tag" class="page-title-tag">故事導讀</div>
+            <div id="book-text" class="page-story-text">載入中...</div>
+            <div id="book-num" class="page-counter">第 1 頁 / 共 14 頁</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button onclick="prevPage()">上一頁</button>
+        <button id="play-pause-btn" class="play-btn" onclick="toggleAutoPlay()">▶ 開始自動播放</button>
+        <button onclick="nextPage()">下一頁</button>
+        <button onclick="readAloudOnly()">🔊 語音朗讀導讀</button>
+        <button id="bgm-btn" class="music-btn" onclick="toggleBGM()">🔮 療癒水晶音樂</button>
+    </div>
+
+    <script>
+        const pages = [
+            { img: "首.jpg", tag: "🌟 繪本封面", displayText: "歡迎來到《小界標，大安心！》的故事，讓我們一起跟著小美，去看看土地的守護祕密吧！", speechText: "歡迎來到小界標大安心的故事，讓我們一起跟著小美，去看看土地的守護祕密吧！" },
+            { img: "1.jpg", tag: "第一章：尋找夢想的家", displayText: "陽光灑落的早晨，笑得甜美的小美終於買下了一塊土地，準備蓋一間屬於自己的家。", speechText: "陽光灑落的早晨，笑得甜美的小美終於買下了一塊土地，準備蓋一間屬於自己的家。" },
+            { img: "2.jpg", tag: "第二章：心中的小疑問", displayText: "可是，土地界線到底在哪裡呢？如果沒有清楚的記號標誌，以後跟鄰居不小心有誤會怎麼辦？", speechText: "可是，土地界線到底在哪裡呢？如果沒有清楚的記號標誌，以後跟鄰居不小心有誤會怎麼辦？" },
+            { img: "3.jpg", tag: "第三章：專業的幫手登場", displayText: "地政事務所測量人員依申請，前往現場進行測量。測量人員會使用專業儀器，確保測量成果正確無誤。", speechText: "地政事務所測量人員依申請，前往現場進行測量。測量人員會使用專業儀器，確保測量成果正確無誤。" },
+            { img: "4.jpg", tag: "第四章：神奇的高科技", displayText: "使用全站儀與 e-GNSS 接收器，精準測量並確認土地界線。全站儀與 e-GNSS 搭配使用，就像測量的雙眼，能更精準確認土地界線！", speechText: "使用全站儀與 e-GNSS 接收器，精準測量並確認土地界線。全站儀與 e-GNSS 搭配使用，就像測量的雙眼，能更精準確認土地界線！" },
+            { img: "5.jpg", tag: "第五章：穩固的小界標", displayText: "在土地界線上埋設界標，讓界線清楚、永久保存。界標就像實地界址的重要標誌，是保障你權益的重要依據！", speechText: "在土地界線上埋設界標，讓界線清楚、永久保存。界標就像實地界址的重要標誌，是保障你權益的重要依據！" },
+            { img: "6.jpg", tag: "第六章：留下的足跡", displayText: "記錄界標資訊並拍照存檔，製作成果圖，完成鑑界作業。拍照存檔、資料記錄、成果繪製，每一個步驟都很重要！", speechText: "記錄界標資訊並拍照存檔，製作成果圖，完成鑑界作業。拍照存檔、資料記錄、成果繪製，每一個步驟都很重要！" },
+            { img: "7.jpg", tag: "第七章：畫出清晰的地圖", displayText: "每一處界標的精確位置，都被整齊地畫在成果圖上。這可是守護權益最重要的藏寶圖呢！", speechText: "每一處界標的精確位置，都被整齊地畫在成果圖上。這可是守護權益最重要的藏寶圖呢！" },
+            { img: "8.jpg", tag: "第八章：大家一起來確認", displayText: "邀請土地所有權人共同確認，雙方在成果圖上簽名確認，完成界標埋設作業。取得土地所有權人確認與簽名，是保障雙方權益的重要步驟！", speechText: "邀請土地所有權人共同確認，雙方在成果圖上簽名確認，完成界標埋設作業。取得土地所有權人確認與簽名，是保障雙方權益的重要步驟！" },
+            { img: "9.jpg", tag: "第九章：安心的檔案庫", displayText: "鑑界成果資料由地政事務所辦理界標成果建檔，完成土地界址保障程序。可在地籍資料中查詢，保障土地權益，讓界址更有法律效力。", speechText: "鑑界成果資料由地政事務所辦理界標成果建檔，完成土地界址保障程序。可在第籍資料中查詢，保障土地權益，讓界址更有法律效力。" },
+            { img: "10.jpg", tag: "第十章：長長久久的守護", displayText: "界標完成後確保界標穩固清晰，保障土地界址長期有效。界標位置正確、穩固無損，標示清晰可見。", speechText: "界標完成後確保界標穩固清晰，保障土地界址長期有效。界標位置正確、穩固無損，標示清晰可見。" },
+            { img: "11.jpg", tag: "第十一章：界標埋設完成", displayText: "界標埋設完成，界址清楚、權益有保障，地政用心，您我安心！若遇界址不明或爭議，可向地政事務所申請鑑界。", speechText: "界標埋設完成，界址清楚、權益有保障，地政用心，您我安心！若遇界址不明或爭議，可向地政事務所申請鑑界。" },
+            { img: "12.jpg", tag: "第十二章：守護每一吋土地", displayText: "小小界標，大大保障，我們用專業與用心，守護每一塊土地的權益！", speechText: "小小界標，大大保障，我們用專業與用心，守護每一塊土地的權益！" },
+            { img: "尾.jpg", tag: "🌟 故事尾聲", displayText: "小小的界標，守護大大的土地，也守護著我們每一個人的未來。謝謝您的欣賞，我們下次見囉！", speechText: "小小的界標，守護大大的土地，也守護著我們每一個人的未來。謝謝您的欣賞，我們下次見囉！" }
+        ];
+
+        let currentIndex = 0;
+        let isAutoPlaying = false;
+        let slideTimeout = null;
+        let bgmAudioCtx = null;
+        let bgmInterval = null;
+        let isBgmPlaying = false;
+
+        function getBestVoice() {
+            const voices = window.speechSynthesis.getVoices();
+            let best = voices.find(v => v.lang.includes('zh') && (v.name.includes('Neural') || v.name.includes('Online')));
+            if (!best) best = voices.find(v => v.lang.includes('zh-TW'));
+            if (!best) best = voices.find(v => v.lang.includes('zh'));
+            return best;
+        }
+
+        function showAndReadPage(index, speakAudio = true) {
+            if (index < 0 || index >= pages.length) return;
+            window.speechSynthesis.cancel();
+
+            const spreadCard = document.getElementById('book-card');
+
+            currentIndex = index;
+            if (currentIndex === 0) {
+                spreadCard.classList.add('is-cover');
+            } else {
+                spreadCard.classList.remove('is-cover');
+            }
+
+            document.getElementById('book-img').src = pages[currentIndex].img;
+            document.getElementById('book-tag').innerText = pages[currentIndex].tag;
+            document.getElementById('book-text').innerText = pages[currentIndex].displayText;
+            document.getElementById('book-num').innerText = `第 ${currentIndex + 1} 頁 / 共 ${pages.length} 頁`;
+
+            if (speakAudio) {
+                playNatureSound();
+                
+                const utterance = new SpeechSynthesisUtterance(pages[currentIndex].speechText);
+                utterance.lang = 'zh-TW';
+                utterance.pitch = 1.0; 
+                utterance.rate = 0.95;
+
+                const selectedVoice = getBestVoice();
+                if (selectedVoice) utterance.voice = selectedVoice;
+
+                utterance.onend = () => {
+                    if (isAutoPlaying) {
+                        if (currentIndex < pages.length - 1) {
+                            slideTimeout = setTimeout(() => showAndReadPage(currentIndex + 1, true), 1200);
+                        } else {
+                            stopAutoPlay();
+                        }
+                    }
+                };
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function nextPage() {
+            if (isAutoPlaying) stopAutoPlay();
+            if (currentIndex < pages.length - 1) showAndReadPage(currentIndex + 1, false);
+        }
+
+        function prevPage() {
+            if (isAutoPlaying) stopAutoPlay();
+            if (currentIndex > 0) showAndReadPage(currentIndex - 1, false);
+        }
+
+        function readAloudOnly() {
+            showAndReadPage(currentIndex, true);
+        }
+
+        function toggleAutoPlay() {
+            if (isAutoPlaying) {
+                stopAutoPlay();
+            } else {
+                isAutoPlaying = true;
+                document.getElementById('play-pause-btn').innerText = "⏸ 暫停自動播放";
+                document.getElementById('play-pause-btn').style.background = "#e53935";
+                showAndReadPage(currentIndex, true);
+            }
+        }
+
+        function stopAutoPlay() {
+            isAutoPlaying = false;
+            if (slideTimeout) clearTimeout(slideTimeout);
+            document.getElementById('play-pause-btn').innerText = "▶ 開始自動播放";
+            document.getElementById('play-pause-btn').style.background = "#2196F3";
+            window.speechSynthesis.cancel();
+        }
+
+        function toggleBGM() {
+            const btn = document.getElementById('bgm-btn');
+            if (isBgmPlaying) {
+                if (bgmInterval) clearInterval(bgmInterval);
+                if (bgmAudioCtx) bgmAudioCtx.close();
+                bgmAudioCtx = null;
+                isBgmPlaying = false;
+                btn.innerText = "🔮 療癒水晶音樂";
+            } else {
+                try {
+                    bgmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    isBgmPlaying = true;
+                    btn.innerText = "🔇 關閉音樂";
+
+                    const crystalNotes = [1046.50, 1174.66, 1318.51, 1567.98, 1760.00, 2093.00]; 
+                    const melody = [0, 2, 4, 3, 2, 5, 4, 2, 1, 3, 5, 4, 2, 0];
+                    let step = 0;
+
+                    bgmInterval = setInterval(() => {
+                        if (!bgmAudioCtx || bgmAudioCtx.state === 'closed') return;
+                        
+                        const freq = crystalNotes[melody[step % melody.length]];
+                        step++;
+
+                        const osc = bgmAudioCtx.createOscillator();
+                        const gain = bgmAudioCtx.createGain();
+                        
+                        osc.type = 'sine'; 
+                        osc.frequency.setValueAtTime(freq, bgmAudioCtx.currentTime);
+                        
+                        gain.gain.setValueAtTime(0.0001, bgmAudioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.006, bgmAudioCtx.currentTime + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, bgmAudioCtx.currentTime + 0.8);
+                        
+                        osc.connect(gain);
+                        gain.connect(bgmAudioCtx.destination);
+                        osc.start();
+                        osc.stop(bgmAudioCtx.currentTime + 0.8);
+                    }, 400); 
+                } catch (e) {
+                    console.log("BGM Error", e);
+                }
+            }
+        }
+
+        function playNatureSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const bufferSize = audioCtx.sampleRate * 1;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 800;
+
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.01, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1);
+
+                noise.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                noise.start();
+                noise.stop(audioCtx.currentTime + 1);
+            } catch (e) {}
+        }
+
+        if (typeof speechSynthesis !== 'undefined') {
+            speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+        }
+
+        showAndReadPage(0, false);
+    </script>
+</body>
+</html>
